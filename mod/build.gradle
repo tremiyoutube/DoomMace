@@ -15,23 +15,28 @@ def smokeTextures = tasks.register('smokeTextures') {
     doLast {
         def out = smokeDir.get().dir('assets/doomsmoke/textures/particle').asFile
         out.mkdirs()
-        3.times { n ->
+        for (int n = 0; n < 3; n++) {
             def rnd = new Random(42 + n)
-            def grid = (0..<81).collect { rnd.nextDouble() }
-            def noise = { double u, double v ->
-                int i = (int) u
-                int j = (int) v
-                double fx = u - i
-                double fy = v - j
-                double top = grid[j * 9 + i] * (1 - fx) + grid[j * 9 + i + 1] * fx
-                double bottom = grid[(j + 1) * 9 + i] * (1 - fx) + grid[(j + 1) * 9 + i + 1] * fx
-                top * (1 - fy) + bottom * fy
-            }
+            def grid = new double[81]
+            for (int k = 0; k < 81; k++) grid[k] = rnd.nextDouble()
             def img = new java.awt.image.BufferedImage(64, 64, java.awt.image.BufferedImage.TYPE_INT_ARGB)
             for (int x = 0; x < 64; x++) {
                 for (int y = 0; y < 64; y++) {
+                    double cloud = 0
+                    // two layers of noise: big lumps, then finer ones
+                    for (int layer = 0; layer < 2; layer++) {
+                        double cell = layer == 0 ? 16 : 8
+                        double u = x / cell
+                        double v = y / cell
+                        int i = (int) u
+                        int j = (int) v
+                        double fx = u - i
+                        double fy = v - j
+                        double top = grid[j * 9 + i] * (1 - fx) + grid[j * 9 + i + 1] * fx
+                        double bottom = grid[(j + 1) * 9 + i] * (1 - fx) + grid[(j + 1) * 9 + i + 1] * fx
+                        cloud += (top * (1 - fy) + bottom * fy) * (layer == 0 ? 0.8d : 0.6d)
+                    }
                     double d = Math.hypot(x - 31.5d, y - 31.5d) / 32d
-                    double cloud = noise(x / 16d, y / 16d) * 0.8d + noise(x / 8d, y / 8d) * 0.6d
                     double a = Math.max(0d, Math.min(1d, (1d - d * d) * cloud * 1.3d - d * 0.2d))
                     img.setRGB(x, y, (((int) (a * 255)) << 24) | 0xFFFFFF)
                 }
