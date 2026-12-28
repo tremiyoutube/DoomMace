@@ -3,8 +3,9 @@ package doom.smoke;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.particles.DustColorTransitionOptions;
-import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.data.AtlasIds;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -68,23 +69,11 @@ public class DoomSmokeClient implements ClientModInitializer {
     }
 
     private void smoke(Minecraft mc) {
-        var green = new DustColorTransitionOptions(0x39FF14, 0x020502, 2.0f);
-        double h = target.getBbHeight();
-        // two green spirals climbing the body
-        for (int i = 0; i < 8; i++) {
-            double a = ticks * 0.25 + i * Math.PI / 4;
-            double y = ((ticks * 0.05 + i * 0.25) % 1.0) * (h + 0.4);
-            mc.level.addParticle(green,
-                    target.getX() + Math.cos(a) * 0.8, target.getY() + y,
-                    target.getZ() + Math.sin(a) * 0.8, 0, 0.02, 0);
-        }
-        // black smoke around the feet and body
-        for (int i = 0; i < 4; i++) {
-            double a = Math.random() * Math.PI * 2;
-            double r = 0.4 + Math.random() * 0.6;
-            mc.level.addParticle(i < 3 ? ParticleTypes.LARGE_SMOKE : ParticleTypes.SQUID_INK,
-                    target.getX() + Math.cos(a) * r, target.getY() + Math.random() * h * 0.7,
-                    target.getZ() + Math.sin(a) * r, 0, 0.03, 0);
+        var atlas = mc.getAtlasManager().getAtlasOrThrow(AtlasIds.PARTICLES);
+        for (int i = 0; i < 5; i++) {
+            TextureAtlasSprite sprite = atlas.getSprite(
+                    Identifier.fromNamespaceAndPath("doomsmoke", "smoke_" + (int) (Math.random() * 3)));
+            mc.particleEngine.add(new SmokePuff(mc.level, target, sprite, i < 2));
         }
     }
 

@@ -1,5 +1,5 @@
 plugins { id 'fabric-loom' version '1.14-SNAPSHOT' }
-version = '1.0.0'
+version = '1.1.0'
 dependencies {
     minecraft 'com.mojang:minecraft:1.21.11'
     mappings loom.officialMojangMappings()
@@ -7,3 +7,37 @@ dependencies {
     modImplementation 'net.fabricmc.fabric-api:fabric-api:0.141.3+1.21.11'
 }
 java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
+
+// draws the soft smoke textures at build time
+def smokeDir = layout.buildDirectory.dir('generated/smoke')
+def smokeTextures = tasks.register('smokeTextures') {
+    outputs.dir(smokeDir)
+    doLast {
+        def out = smokeDir.get().dir('assets/doomsmoke/textures/particle').asFile
+        out.mkdirs()
+        3.times { n ->
+            def rnd = new Random(42 + n)
+            def grid = (0..<81).collect { rnd.nextDouble() }
+            def noise = { double u, double v ->
+                int i = (int) u
+                int j = (int) v
+                double fx = u - i
+                double fy = v - j
+                double top = grid[j * 9 + i] * (1 - fx) + grid[j * 9 + i + 1] * fx
+                double bottom = grid[(j + 1) * 9 + i] * (1 - fx) + grid[(j + 1) * 9 + i + 1] * fx
+                top * (1 - fy) + bottom * fy
+            }
+            def img = new java.awt.image.BufferedImage(64, 64, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+            for (int x = 0; x < 64; x++) {
+                for (int y = 0; y < 64; y++) {
+                    double d = Math.hypot(x - 31.5d, y - 31.5d) / 32d
+                    double cloud = noise(x / 16d, y / 16d) * 0.8d + noise(x / 8d, y / 8d) * 0.6d
+                    double a = Math.max(0d, Math.min(1d, (1d - d * d) * cloud * 1.3d - d * 0.2d))
+                    img.setRGB(x, y, (((int) (a * 255)) << 24) | 0xFFFFFF)
+                }
+            }
+            javax.imageio.ImageIO.write(img, 'png', new File(out, "smoke_${n}.png"))
+        }
+    }
+}
+sourceSets.main.resources.srcDir(smokeTextures)
