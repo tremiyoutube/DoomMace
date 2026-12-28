@@ -1,0 +1,4 @@
+name: DoomSmoke
+version: '1.0.0'
+main: doom.smoke.DoomSmokePlugin
+api-version: '1.21.11'
